@@ -10,7 +10,8 @@
     try { isNew = localStorage.getItem('rpSeen:' + page) !== day; localStorage.setItem('rpSeen:' + page, day); } catch (e) {}
     fetch(API, { method: 'POST', body: JSON.stringify({ action: 'hit', page, isNew }), keepalive: true }).catch(() => {});
   } catch (e) {}
-  if (!BANK) return;
+  // 回報功能與錯題提示只開在骨學題庫（2026-12-02 起），其他題庫只記瀏覽
+  if (BANK !== 'e_bone') return;
   const TYPES = ['答案有誤', '網頁異常', '其他建議'];
   const STATUS = { '': ['待確認', 'pend'], '已修正': ['已修正', 'done'], '不是錯誤': ['不是錯誤', 'no'] };
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -247,17 +248,18 @@
   }).catch(() => {});
 })();
 
-/* 圖片放大檢視：點題目圖片 → 接近全螢幕顯示。
+/* 沉浸模式：上方「沉浸模式」按鈕（從目前篩選的第一題開始）或點題目圖片（從該題開始）→ 圖片全螢幕，底下是正解和上一題／下一題。
+   正解：跟著頁面「隱藏／顯示全部正解」開關；隱藏時按「顯示正解」或空白鍵只揭開這一題。
    關閉：右上角 ✕、Esc、點黑色背景、手機往下滑、手機「返回」。
-   換題：← → 鍵／左右滑／兩側箭頭（只在目前篩選看得到的題目間切換）。
-   縮放：手機雙指縮放、點兩下放大／還原，放大後單指拖曳；電腦點圖片放大／還原、滾輪縮放、拖曳移動。 */
+   換題：← → 鍵／左右滑／底部按鈕／電腦兩側箭頭（只在目前篩選看得到的題目間切換）。
+   縮放：手機雙指縮放、點兩下放大／還原，放大後單指拖曳；電腦點圖片放大／還原、滾輪縮放、拖曳移動。放大時底部面板先收起。 */
 (() => {
   if (!document.querySelector('article img')) return;
   document.head.insertAdjacentHTML('beforeend', `<style>
   article img{cursor:zoom-in}
-  #lb{position:fixed;inset:0;z-index:9999;background:rgba(10,14,13,.97);display:none;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
+  #lb{position:fixed;inset:0;z-index:9999;background:#0a0e0d;display:none;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
   #lb.on{display:block}
-  #lb .lb-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:56px 64px 48px;box-sizing:border-box;overflow:hidden}
+  #lb .lb-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:56px 64px 160px;box-sizing:border-box;overflow:hidden}
   #lb .lb-stage img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;border-radius:4px;background:#fff;transform-origin:50% 50%;will-change:transform;-webkit-user-drag:none}
   #lb.zoom .lb-stage img{cursor:grab;border-radius:0}
   #lb button{position:absolute;border:0;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font:400 26px/1 system-ui;border-radius:999px;z-index:2}
@@ -265,20 +267,37 @@
   #lb .lb-x{top:10px;right:12px;width:44px;height:44px}
   #lb .lb-p,#lb .lb-n{top:50%;width:44px;height:64px;margin-top:-32px;border-radius:10px;font-size:30px}
   #lb .lb-p{left:10px}#lb .lb-n{right:10px}
-  #lb .lb-cap{position:absolute;left:0;right:0;bottom:0;padding:12px 16px;color:#e8efed;font:14px/1.4 system-ui;text-align:center;pointer-events:none}
-  #lb .lb-top{position:absolute;left:16px;top:20px;color:#b9c7c3;font:13px system-ui;pointer-events:none}
-  #lb.zoom .lb-p,#lb.zoom .lb-n,#lb.zoom .lb-cap,#lb.zoom .lb-top{display:none}
-  @media(max-width:600px){#lb .lb-stage{padding:56px 8px 52px}#lb .lb-p,#lb .lb-n{display:none}}
+  #lb .lb-bar{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(10,14,13,.94);border-top:1px solid rgba(255,255,255,.08);color:#e8efed;font:15px/1.4 system-ui;text-align:center}
+  #lb .lb-cap{color:#b9c7c3;font-size:13px}
+  #lb .lb-hint{color:#d9e4e1;font-size:14px;margin-top:2px}
+  #lb .lb-ans{max-width:900px;margin:8px auto 10px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;user-select:text;-webkit-user-select:text}
+  #lb .lb-ans div{font:600 22px/1.35 system-ui;color:#fff;white-space:pre-wrap}
+  #lb .lb-warn{color:#f0b46b;font-size:13px}
+  #lb .lb-bar button{position:static;height:44px;padding:0 18px;border-radius:10px;font:600 16px system-ui}
+  #lb .lb-bar .lb-show{background:#e8efed;color:#183b35}
+  #lb .lb-bar .lb-show:hover{background:#fff}
+  #lb .lb-imgs{display:flex;gap:6px;justify-content:center;margin-top:6px}
+  #lb .lb-imgs button{height:30px;padding:0 12px;font-size:13px}
+  #lb .lb-imgs button.on{background:#e8efed;color:#183b35}
+  #lb .lb-nav{display:flex;align-items:center;justify-content:center;gap:12px}
+  #lb .lb-cnt{color:#b9c7c3;font-size:14px;min-width:72px}
+  #lb.zoom .lb-p,#lb.zoom .lb-n,#lb.zoom .lb-bar{display:none}
+  @media(max-width:600px){#lb .lb-stage{padding:56px 8px 160px}#lb .lb-p,#lb .lb-n{display:none}#lb .lb-nav{gap:8px}#lb .lb-nav button{flex:1;max-width:160px;padding:0 8px}#lb .lb-ans div{font-size:20px}}
+  .lb-go{background:#183b35!important;color:#fff!important;border-color:#183b35!important}
   </style>`);
-  document.body.insertAdjacentHTML('beforeend', `<div id="lb" role="dialog" aria-modal="true" aria-label="圖片放大">
+  document.body.insertAdjacentHTML('beforeend', `<div id="lb" role="dialog" aria-modal="true" aria-label="沉浸模式">
     <div class="lb-stage"><img alt="" draggable="false"></div>
-    <span class="lb-top"></span>
     <button type="button" class="lb-p" aria-label="上一題">‹</button>
     <button type="button" class="lb-n" aria-label="下一題">›</button>
     <button type="button" class="lb-x" aria-label="關閉">✕</button>
-    <div class="lb-cap"></div></div>`);
-  const lb = document.getElementById('lb'), stage = lb.querySelector('.lb-stage'), big = stage.querySelector('img');
-  let list = [], i = 0, open = false;
+    <div class="lb-bar">
+      <div class="lb-cap"></div><div class="lb-hint"></div>
+      <div class="lb-imgs"></div>
+      <div class="lb-ans" aria-live="polite"></div>
+      <div class="lb-nav"><button type="button" class="lb-bp">‹ 上一題</button><span class="lb-cnt"></span><button type="button" class="lb-bn">下一題 ›</button></div>
+    </div></div>`);
+  const lb = document.getElementById('lb'), stage = lb.querySelector('.lb-stage'), big = stage.querySelector('img'), bar = lb.querySelector('.lb-bar');
+  let list = [], i = 0, open = false, revealed = false;
 
   // ---- 縮放狀態：translate(x,y) scale(s)，以圖片中心為原點 ----
   let s = 1, x = 0, y = 0;
@@ -310,23 +329,56 @@
   const toggleAt = (px, py) => s > 1.01 ? reset(true) : zoomAt(zoomStep(), px, py, true);
 
   const visible = () => [...document.querySelectorAll('article')].filter(a => !a.hidden && a.offsetParent !== null && a.querySelector('img'));
-  const show = n => {
-    i = (n + list.length) % list.length;
-    const a = list[i], im = a.querySelector('img');
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // 底部面板高度會隨答案行數變，圖片區下緣跟著讓開
+  const fit = () => { if (open) stage.style.paddingBottom = bar.offsetHeight + 8 + 'px'; };
+  const setImg = (im, k) => {
     reset(false);
     big.src = im.currentSrc || im.src;
     big.alt = im.alt;
-    const h = a.querySelector('h2'), reg = a.querySelector('.region');
+    lb.querySelectorAll('.lb-imgs button').forEach((b, j) => b.classList.toggle('on', j === k));
+  };
+  const renderAns = () => {
+    const a = list[i], box = lb.querySelector('.lb-ans');
+    const ans = [...a.querySelectorAll('details pre')].map(p => p.textContent.trim()).filter(Boolean);
+    if (!revealed) box.innerHTML = '<button type="button" class="lb-show">顯示正解</button>';
+    else box.innerHTML = (ans.length ? ans.map(t => `<div>${esc(t)}</div>`).join('') : '<span class="lb-warn">這題沒有正解</span>') +
+      (a.querySelector('.rp-chip') ? '<span class="lb-warn">⚠ 有同學回報這題答案可能有誤，回到卡片看回報內容</span>' : '');
+    const btn = box.querySelector('.lb-show');
+    if (btn) btn.onclick = () => { revealed = true; renderAns(); };
+    fit();
+  };
+  const show = n => {
+    i = (n + list.length) % list.length;
+    const a = list[i], imgs = [...a.querySelectorAll('img')];
+    const d = a.querySelector('details');
+    revealed = d ? d.open : true;            // 跟著頁面「隱藏／顯示全部正解」
+    const h = a.querySelector('h2'), reg = a.querySelector('.region'), tt = a.querySelector('.title');
     lb.querySelector('.lb-cap').textContent = [h && h.firstChild.textContent.trim(), reg && reg.textContent].filter(Boolean).join('　');
-    lb.querySelector('.lb-top').textContent = list.length > 1 ? `${i + 1} / ${list.length}` : '';
+    lb.querySelector('.lb-hint').textContent = tt ? tt.textContent.trim() : '';
+    lb.querySelector('.lb-cnt').textContent = `${i + 1} / ${list.length}`;
+    const ib = lb.querySelector('.lb-imgs');
+    ib.innerHTML = imgs.length > 1 ? imgs.map((_, k) => `<button type="button">圖 ${k + 1}</button>`).join('') : '';
+    ib.querySelectorAll('button').forEach((b, k) => b.onclick = () => setImg(imgs[k], k));
+    setImg(imgs[0], 0);
+    renderAns();
     [i - 1, i + 1].forEach(k => { const z = list[(k + list.length) % list.length]; if (z) new Image().src = z.querySelector('img').src; });
   };
-  const openAt = art => {
+  const openAt = (art, im) => {
     list = visible(); if (!list.includes(art)) list = [art];
-    show(list.indexOf(art));
+    document.activeElement && document.activeElement.blur && document.activeElement.blur();
     lb.classList.add('on'); document.documentElement.style.overflow = 'hidden'; open = true;
+    show(list.indexOf(art));
+    const imgs = [...art.querySelectorAll('img')], k = imgs.indexOf(im);
+    if (k > 0) setImg(im, k);
     history.pushState({ lb: 1 }, '');
   };
+  // 上方「沉浸模式」按鈕：從目前篩選看得到的第一題開始
+  const go = document.createElement('button');
+  go.type = 'button'; go.className = 'lb-go'; go.textContent = '沉浸模式';
+  const tog = document.querySelector('#toggle'), nav = document.querySelector('header nav');
+  if (tog) tog.after(go); else if (nav) nav.append(go);
+  go.onclick = () => { const v = visible(); if (v.length) openAt(v[0]); };
   const doClose = () => {
     if (!open) return; open = false;
     lb.classList.remove('on', 'zoom'); lb.style.opacity = ''; document.documentElement.style.overflow = '';
@@ -336,12 +388,12 @@
   addEventListener('popstate', doClose);
   document.addEventListener('click', e => {
     const im = e.target.closest('article img');
-    if (im && !lb.contains(im)) openAt(im.closest('article'));
+    if (im && !lb.contains(im)) openAt(im.closest('article'), im);
   });
   lb.querySelector('.lb-x').onclick = close;
-  lb.querySelector('.lb-p').onclick = () => show(i - 1);
-  lb.querySelector('.lb-n').onclick = () => show(i + 1);
-  addEventListener('resize', () => { if (open) { clamp(); apply(false); } });
+  lb.querySelector('.lb-p').onclick = lb.querySelector('.lb-bp').onclick = () => show(i - 1);
+  lb.querySelector('.lb-n').onclick = lb.querySelector('.lb-bn').onclick = () => show(i + 1);
+  addEventListener('resize', () => { if (open) { fit(); clamp(); apply(false); } });
 
   // ---- 滑鼠（電腦）；手機的點擊由下面的觸控處理 ----
   let lastTouch = 0, moved = false;
@@ -369,7 +421,7 @@
   const one = (t, mv) => ({ pinch: false, p0: [t.clientX, t.clientY], x0: x, y0: y, s0: s, move: mv });
   lb.addEventListener('touchstart', e => {
     lastTouch = Date.now();
-    if (e.target.closest('button')) { g = null; return; }
+    if (e.target.closest('button, .lb-bar')) { g = null; return; }   // 底部面板：可選字、按按鈕，不當成滑動或點背景
     const t = e.touches;
     if (t.length === 2) g = { pinch: true, d0: dist(t), s0: s, m0: mid(t), x0: x, y0: y };
     else if (t.length === 1) { g = one(t[0], false); g.onImg = e.target === big; }
@@ -422,6 +474,7 @@
     if (e.key === 'Escape') { e.preventDefault(); close(); }
     else if (e.key === 'ArrowLeft') show(i - 1);
     else if (e.key === 'ArrowRight') show(i + 1);
+    else if (e.key === ' ' && !(e.target.closest && e.target.closest('#lb button'))) { e.preventDefault(); if (!revealed) { revealed = true; renderAns(); } }
     else if (e.key === '+' || e.key === '=') zoomAt(s * 1.5, innerWidth / 2, innerHeight / 2, true);
     else if (e.key === '-') zoomAt(s / 1.5, innerWidth / 2, innerHeight / 2, true);
   });
