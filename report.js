@@ -1,7 +1,7 @@
 /* 題庫問題回報：上方「回報問題」按鈕＋彈窗；每張小卡顯示同學對該題的回報。
    資料存在 Google 試算表（Apps Script 網頁應用程式），送出後所有人重新整理就看得到。 */
+const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7IHdkw18YEnSbbVfQl3BhFRexF7c5d6ns8eJYNtGWSw/exec';
 (() => {
-  const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7IHdkw18YEnSbbVfQl3BhFRexF7c5d6ns8eJYNtGWSw/exec';
   const BANK = (location.pathname.match(/\/(e_[a-z0-9]+)\//) || [])[1];
   // 每日瀏覽統計（只記在試算表，網頁上不顯示）：同一個瀏覽器每天第一次開這頁算 1 人
   try {
@@ -378,6 +378,32 @@
   #lb.zoom .lb-p,#lb.zoom .lb-n,#lb.zoom .lb-bar{display:none}
   @media(max-width:600px){#lb .lb-stage{padding:56px 8px 160px}#lb .lb-p,#lb .lb-n{display:none}#lb .lb-nav{gap:8px}#lb .lb-nav button{flex:1;max-width:160px;padding:0 8px}#lb .lb-ans div{font-size:20px}}
   .lb-go{background:#183b35!important;color:#fff!important;border-color:#183b35!important}
+  #lb .qz-key{font:15px/1.4 system-ui;color:#b9c7c3;margin-bottom:6px}#lb .qz-key b{font:600 22px/1.35 system-ui;color:#fff;margin-left:6px}
+  #lb .qz-row{display:flex;gap:8px;justify-content:center;width:100%}
+  #lb .qz-in{flex:1;max-width:520px;min-width:0;box-sizing:border-box;height:46px;padding:0 12px;border-radius:10px;border:2px solid rgba(255,255,255,.35);background:#fff;color:#152a26;font:600 19px system-ui;outline:none}
+  #lb .qz-in:focus{border-color:#8fd3b6}
+  #lb .qz-in.ok{background:#1d6b3c;border-color:#1d6b3c;color:#fff}#lb .qz-in.bad{background:#b3261e;border-color:#b3261e;color:#fff}
+  #lb .lb-bar .qz-go{height:46px;background:#e8efed;color:#183b35;flex:none}#lb .lb-bar .qz-go:hover{background:#fff}
+  #lb .qz-res{position:absolute;inset:0;z-index:5;background:rgba(10,14,13,.96);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;touch-action:pan-y}
+  #lb .qz-res[hidden]{display:none}
+  #lb .qz-card{background:#fff;color:#183b35;border-radius:16px;padding:22px;width:min(440px,100%);max-height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;text-align:center;font:15px/1.5 system-ui}
+  #lb .qz-card h3{margin:0;font-size:18px;color:#526b64;font-weight:600}
+  #lb .qz-big{font:700 44px/1.1 system-ui}#lb .qz-big small{font-size:18px;color:#526b64;font-weight:600}
+  #lb .qz-sub{color:#526b64;font-size:14px}
+  #lb .qz-wrong{text-align:left;overflow:auto;border-top:1px solid #e3e7e6;padding-top:8px;display:grid;gap:4px;font-size:14px;min-height:0}
+  #lb .qz-wrong div{cursor:pointer;padding:3px 6px;border-radius:6px}#lb .qz-wrong div:hover{background:#f3f6f5}
+  #lb .qz-wrong s{color:#b3261e}#lb .qz-wrong b{color:#1d6b3c}#lb .qz-wrong .n{color:#7a8a85;margin-right:6px}
+  #lb .qz-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  #lb .lb-bar .lb-back{background:#e8efed;color:#183b35}#lb .lb-back[hidden],#lb .lb-cnt[hidden]{display:none}
+  #lb .qz-card button{position:static;height:42px;padding:0 18px;border-radius:10px;font:600 15px system-ui;background:#e8efed;color:#183b35}
+  #lb .qz-card button.pri{background:#183b35;color:#fff}
+  #lb.quiz .lb-p,#lb.quiz .lb-n{display:none}
+  .qz-range{display:flex;gap:12px}.qz-range label{flex:1}
+  .qz-cats{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 8px}.qz-cats legend{padding:0;margin-bottom:4px;font-size:14px;font-weight:600}
+  .rp-dlg .qz-cats label{display:inline-flex;align-items:center;gap:5px;font-weight:400;padding:5px 10px;border:1px solid #aaa;border-radius:999px;cursor:pointer;user-select:none}
+  .rp-dlg .qz-cats label:has(input:checked){background:#183b35;border-color:#183b35;color:#fff}
+  .rp-dlg .qz-cats input{width:auto;margin:0;accent-color:#8fd3b6}
+  .rp-dlg .qz-cats .qz-n{font-size:12px;opacity:.75}.rp-dlg .qz-cats label.zero{opacity:.45}
   </style>`);
   document.body.insertAdjacentHTML('beforeend', `<div id="lb" role="dialog" aria-modal="true" aria-label="沉浸模式">
     <div class="lb-stage"><img alt="" draggable="false"></div>
@@ -388,10 +414,15 @@
       <div class="lb-hint"></div>
       <div class="lb-imgs"></div>
       <div class="lb-ans" aria-live="polite"></div>
-      <div class="lb-nav"><button type="button" class="lb-bp">‹ 上一題</button><span class="lb-cnt"></span><button type="button" class="lb-bn">下一題 ›</button></div>
-    </div></div>`);
+      <div class="lb-nav"><button type="button" class="lb-bp">‹ 上一題</button><span class="lb-cnt"></span><button type="button" class="lb-back" hidden>回到結果</button><button type="button" class="lb-bn">下一題 ›</button></div>
+    </div>
+    <div class="qz-res" hidden></div></div>`);
   const lb = document.getElementById('lb'), stage = lb.querySelector('.lb-stage'), big = stage.querySelector('img'), bar = lb.querySelector('.lb-bar');
+  const resBox = lb.querySelector('.qz-res');
   let list = [], i = 0, open = false, revealed = false;
+  // 自訂測驗：quiz = { list, res: [{val, ok}], t0 }；null＝一般沉浸模式
+  let quiz = null, resShown = false;
+  const fine = matchMedia('(pointer:fine)').matches;   // 電腦才自動聚焦輸入框（手機不自動跳鍵盤蓋住圖片）
 
   // ---- 縮放狀態：translate(x,y) scale(s)，以圖片中心為原點 ----
   let s = 1, x = 0, y = 0;
@@ -433,9 +464,26 @@
     lb.querySelectorAll('.lb-imgs button').forEach((b, j) => b.classList.toggle('on', j === k));
   };
   const foldAns = () => { revealed = !revealed; renderAns(); };
+  const answers = a => [...a.querySelectorAll('details pre')].map(p => p.textContent.trim()).filter(Boolean);
   const renderAns = () => {
     const a = list[i], box = lb.querySelector('.lb-ans');
-    const ans = [...a.querySelectorAll('details pre')].map(p => p.textContent.trim()).filter(Boolean);
+    const ans = answers(a);
+    // 從結果頁的答錯清單點進來看題目時，底部題數換成「回到結果」
+    const rv = !!(quiz && quiz.review);
+    lb.querySelector('.lb-back').hidden = !rv; lb.querySelector('.lb-cnt').hidden = rv;
+    if (quiz) {                              // 測驗：答案欄換成輸入框，送出後在上方顯示答案，答對綠底、答錯紅底
+      const r = quiz.res[i], last = i === list.length - 1;
+      box.classList.remove('shut');
+      box.innerHTML = (r ? `<div class="qz-key">答案<b>${esc(ans.join(' / ') || '（這題沒有答案）')}</b></div>` : '') +
+        `<div class="qz-row"><input class="qz-in${r ? (r.ok ? ' ok' : ' bad') : ''}" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="${r ? 'next' : 'done'}" aria-label="你的答案"${r ? ' readonly' : ''}>` +
+        `<button type="button" class="qz-go">${r ? (last ? '看結果' : '下一題 ›') : '送出'}</button></div>`;
+      const inp = box.querySelector('.qz-in');
+      if (r) inp.value = r.val;
+      box.querySelector('.qz-go').onclick = quizEnter;
+      if (fine) inp.focus({ preventScroll: true });
+      fit();
+      return;
+    }
     // 答案欄可展開／收起（點「答案」或空白鍵），狀態在換題時沿用
     box.classList.toggle('shut', !revealed);
     box.innerHTML = `<button type="button" class="lb-fold" aria-expanded="${revealed}" aria-label="答案（展開／收起）" title="展開／收起答案（空白鍵）"><svg class="ar" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="lb-body">` +
@@ -461,36 +509,193 @@
     renderAns();
     [i - 1, i + 1].forEach(k => { const z = list[(k + list.length) % list.length]; if (z) new Image().src = z.querySelector('img').src; });
   };
-  const openAt = (art, im) => {
-    list = visible(); if (!list.includes(art)) list = [art];
+  const enter = () => {
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
     lb.classList.add('on'); document.documentElement.style.overflow = 'hidden'; open = true;
+    history.pushState({ lb: 1 }, '');
+  };
+  const openAt = (art, im) => {
+    list = visible(); if (!list.includes(art)) list = [art];
+    enter();
     revealed = true;                         // 進入時答案預設展開
     show(list.indexOf(art));
     const imgs = [...art.querySelectorAll('img')], k = imgs.indexOf(im);
     if (k > 0) setImg(im, k);
-    history.pushState({ lb: 1 }, '');
+  };
+
+  // ---- 自訂測驗 ----
+  const startQuiz = arts => {
+    quiz = { list: arts, res: [], t0: Date.now() };
+    list = arts; resShown = false; resBox.hidden = true;
+    lb.classList.add('quiz'); lb.setAttribute('aria-label', '自訂測驗');
+    if (!open) enter();
+    show(0);
+  };
+  function quizEnter() {
+    if (!quiz || resShown) return;
+    const r = quiz.res[i];
+    if (!r) {
+      const inp = lb.querySelector('.qz-in'), val = inp.value.trim();
+      quiz.res[i] = { val, ok: answers(list[i]).some(t => t === val) };   // 要一模一樣（含大小寫、標點）
+      renderAns();
+    } else if (i === list.length - 1) showResult();
+    else show(i + 1);
+  }
+  // 換題：測驗時不循環，第一題停住，最後一題再往下就看結果
+  const step = d => {
+    if (!quiz) return show(i + d);
+    if (resShown) return;
+    const k = i + d;
+    if (k < 0) return;
+    if (k >= list.length) return showResult();
+    show(k);
+  };
+  const answered = () => quiz && quiz.res.some(Boolean);
+  function showResult() {
+    const n = list.length, res = quiz.res;
+    const done = res.filter(Boolean).length, ok = res.filter(r => r && r.ok).length;
+    const sec = Math.round((Date.now() - quiz.t0) / 1000);
+    const wrong = list.map((a, k) => [a, res[k], k]).filter(([, r]) => r && !r.ok);
+    resBox.innerHTML = `<div class="qz-card"><h3>測驗結果</h3>
+      <div class="qz-big">${ok}<small> / ${done} 題答對</small></div>
+      <div class="qz-sub">正確率 ${done ? Math.round(ok / done * 100) : 0}% · 答錯 ${done - ok} · 未作答 ${n - done} · 用時 ${Math.floor(sec / 60)} 分 ${sec % 60} 秒</div>` +
+      (wrong.length ? '<div class="qz-wrong">' + wrong.map(([a, r, k]) =>
+        `<div data-k="${k}"><span class="n">第 ${parseInt(a.dataset.order, 10)} 題</span><s>${r.val ? esc(r.val) : '（空白）'}</s> → <b>${esc(answers(a).join(' / '))}</b></div>`).join('') + '</div>' : '') +
+      '<div class="qz-btns">' + (n - done ? '<button type="button" class="qz-cont">繼續作答</button>' : '') + (wrong.length ? '<button type="button" class="qz-again">錯題再做一次</button>' : '') + '<button type="button" class="pri qz-close">關閉</button></div></div>';
+    const again = wrong.map(([a]) => a);
+    resBox.hidden = false; resShown = true;
+    if (again.length) resBox.querySelector('.qz-again').onclick = () => startQuiz(again);
+    resBox.querySelector('.qz-close').onclick = close;
+    const back = k => { resBox.hidden = true; resShown = false; show(k); };
+    resBox.querySelectorAll('.qz-wrong div').forEach(d => d.onclick = () => { quiz.review = true; back(+d.dataset.k); });
+    // 繼續作答：回到第一題還沒作答的
+    if (n - done) resBox.querySelector('.qz-cont').onclick = () => { quiz.review = false; back(list.findIndex((_, k) => !res[k])); };
+  }
+  // 上方「自訂測驗」按鈕 → 選題號範圍
+  const all = [...document.querySelectorAll('article')], no = a => parseInt(a.dataset.order, 10);
+  const maxNo = Math.max(...all.map(no));
+  const cats = [...new Set(all.map(a => a.dataset.category).filter(Boolean))];   // 這一頁有的部位（和上方篩選按鈕一樣）
+  const qb = document.createElement('button');
+  qb.type = 'button'; qb.className = 'lb-go'; qb.textContent = '自訂測驗';
+  document.body.insertAdjacentHTML('beforeend', `<dialog id="qzDlg" class="rp-dlg"><form novalidate>
+    <h3>自訂測驗</h3>
+    <div class="qz-range"><label>起始題號<input name="a" type="text" inputmode="numeric" autocomplete="off" placeholder="--"></label>
+    <label>結束題號<input name="b" type="text" inputmode="numeric" autocomplete="off" placeholder="--"></label></div>
+    <fieldset class="qz-cats"><legend>部位</legend>${cats.map(c => `<label><input type="checkbox" name="cat" value="${esc(c)}">${esc(c)}<small class="qz-n"></small></label>`).join('')}</fieldset>
+    <div class="row"><span class="msg"></span><button type="button" value="cancel">取消</button><button type="submit">開始</button></div>
+  </form></dialog>`);
+  const qd = document.getElementById('qzDlg'), qf = qd.querySelector('form'), qe = qf.elements, qm = qd.querySelector('.msg');
+  const BANK_ = (location.pathname.match(/\/(e_[a-z0-9]+)\//) || [])[1] || '';
+  const qKey = 'qzRange:' + BANK_;
+  const boxes = () => [...qf.querySelectorAll('input[name=cat]')];
+  const onCats = () => boxes().filter(x => x.checked).map(x => x.value);
+  // 全形數字（注音輸入法）轉半形
+  const num = v => v.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim();
+  // 題號：空白（灰色提示「--」）＝這一端不限制
+  const range = () => {
+    const va = num(qe.a.value), vb = num(qe.b.value);
+    const ok = v => /^\d+$/.test(v) && +v >= 1 && +v <= maxNo;
+    if (va && !ok(va)) return `起始題號要在 1–${maxNo} 之間`;
+    if (vb && !ok(vb)) return `結束題號要在 1–${maxNo} 之間`;
+    const a = va ? +va : 1, b = vb ? +vb : maxNo;
+    if (a > b) return '起始題號不能大於結束題號';
+    return [a, b];
+  };
+  const inRange = ([a, b]) => all.filter(x => no(x) >= a && no(x) <= b);
+  const pick = () => {
+    const r = range();
+    if (typeof r === 'string') return r;
+    const on = onCats();   // 一個都沒勾＝不限部位
+    const arts = inRange(r).filter(x => (!on.length || on.includes(x.dataset.category)) && x.querySelector('img'));
+    return arts.length ? arts : '這個範圍沒有題目';
+  };
+  const qMsg = () => {
+    const p = pick(), r = range();
+    // 每個部位旁顯示目前題號範圍內有幾題（有圖片的），0 題就變淡
+    boxes().forEach(x => {
+      // 題號是勾選自動帶的就算整份題庫，自己改過題號才算範圍內，免得沒勾的部位都顯示 0
+      const n = typeof r === 'string' ? '' : inRange(manual ? r : [1, maxNo]).filter(y => y.dataset.category === x.value && y.querySelector('img')).length;
+      x.parentNode.querySelector('.qz-n').textContent = n;
+      x.parentNode.classList.toggle('zero', n === 0);
+    });
+    if (typeof p === 'string') { qm.textContent = p; qm.className = 'msg err'; return; }
+    qm.textContent = `共 ${p.length} 題`;
+    qm.className = 'msg';
+  };
+  // 勾選部位時，題號跟著變成這些部位的第一題到最後一題；中間夾著沒勾的題目（不連續）就留空
+  // 但使用者自己改過題號（和自動算出的不一樣）就不再覆寫
+  const autoNo = () => {
+    const on = onCats();
+    if (!on.length) return ['1', String(maxNo)];   // 沒勾＝全部
+    const ns = all.filter(x => on.includes(x.dataset.category)).map(no).sort((p, q) => p - q);
+    const lo = ns[0], hi = ns[ns.length - 1];
+    const cont = ns.length && all.filter(x => no(x) >= lo && no(x) <= hi).length === ns.length;
+    return cont ? [String(lo), String(hi)] : ['', ''];
+  };
+  let manual = false;
+  const isAuto = () => { const [a, b] = autoNo(); return num(qe.a.value) === a && num(qe.b.value) === b; };
+  // 兩格都清空＝交回給勾選自動帶題號
+  qe.a.oninput = qe.b.oninput = () => { manual = !isAuto() && !!(num(qe.a.value) || num(qe.b.value)); qMsg(); };
+  boxes().forEach(x => x.onchange = () => {
+    if (!manual) { const [a, b] = autoNo(); qe.a.value = a; qe.b.value = b; }
+    qMsg();
+  });
+  qd.querySelector('button[value=cancel]').onclick = () => qd.close();
+  qb.onclick = () => {
+    let r = []; try { r = JSON.parse(localStorage.getItem(qKey) || '[]'); } catch (e) {}
+    const keep = v => v === '--' ? '' : v;   // 上次是空白（不連續）就維持空白
+    // 預設不勾（＝不限部位）；記住的部位對不上（例如題庫改版改了分類）就自然變成不勾
+    const saved = Array.isArray(r[2]) ? r[2] : [];
+    boxes().forEach(x => x.checked = saved.includes(x.value));
+    qe.a.value = r.length ? keep(r[0]) : 1; qe.b.value = r.length ? keep(r[1]) : maxNo;
+    manual = !isAuto();
+    qMsg(); qd.showModal(); qe.a.select();
+  };
+  qf.onsubmit = e => {
+    e.preventDefault();
+    const p = pick();
+    if (typeof p === 'string') { qMsg(); return; }
+    try { localStorage.setItem(qKey, JSON.stringify([num(qe.a.value), num(qe.b.value), boxes().filter(x => x.checked).map(x => x.value)])); } catch (err) {}
+    qd.close(); startQuiz(p);
+    // 使用次數只記在試算表「自訂測驗」工作表（網頁上不顯示）：同一個瀏覽器每天第一次用這個題庫的測驗算 1 人
+    try {
+      const day = new Date().toLocaleDateString('sv', { timeZone: 'Asia/Taipei' }), k = 'qzSeen:' + BANK_;
+      let isNew = true;
+      try { isNew = localStorage.getItem(k) !== day; localStorage.setItem(k, day); } catch (err) {}
+      fetch(API, { method: 'POST', body: JSON.stringify({ action: 'quiz', bank: BANK_, n: p.length, isNew }), keepalive: true }).catch(() => {});
+    } catch (err) {}
   };
   // 上方「沉浸模式」按鈕：從目前篩選看得到的第一題開始
   const go = document.createElement('button');
   go.type = 'button'; go.className = 'lb-go'; go.textContent = '沉浸模式';
   const tog = document.querySelector('#toggle'), nav = document.querySelector('header nav');
   if (tog) tog.after(go); else if (nav) nav.append(go);
+  go.after(qb);
   go.onclick = () => { const v = visible(); if (v.length) openAt(v[0]); };
   const doClose = () => {
     if (!open) return; open = false;
-    lb.classList.remove('on', 'zoom'); lb.style.opacity = ''; document.documentElement.style.overflow = '';
-    list[i] && list[i].scrollIntoView({ block: 'nearest' });
+    lb.classList.remove('on', 'zoom', 'quiz'); lb.setAttribute('aria-label', '沉浸模式'); lb.style.opacity = ''; document.documentElement.style.overflow = '';
+    const wasQuiz = quiz; quiz = null; resShown = false; resBox.hidden = true;
+    if (!wasQuiz) list[i] && list[i].scrollIntoView({ block: 'nearest' });
   };
-  const close = () => { if (history.state && history.state.lb) history.back(); else doClose(); };
-  addEventListener('popstate', doClose);
+  // 測驗中途關閉（✕、Esc、手機返回）：答過題就先顯示結果
+  const close = () => {
+    if (answered() && !resShown) { showResult(); return; }
+    if (history.state && history.state.lb) history.back(); else doClose();
+  };
+  const bgClose = () => { if (!quiz) close(); };      // 點背景、往下滑：測驗中不關，免得誤觸
+  addEventListener('popstate', () => {
+    if (open && answered() && !resShown) { history.pushState({ lb: 1 }, ''); showResult(); }
+    else doClose();
+  });
   document.addEventListener('click', e => {
     const im = e.target.closest('article img');
     if (im && !lb.contains(im)) openAt(im.closest('article'), im);
   });
   lb.querySelector('.lb-x').onclick = close;
-  lb.querySelector('.lb-p').onclick = lb.querySelector('.lb-bp').onclick = () => show(i - 1);
-  lb.querySelector('.lb-n').onclick = lb.querySelector('.lb-bn').onclick = () => show(i + 1);
+  lb.querySelector('.lb-p').onclick = lb.querySelector('.lb-bp').onclick = () => step(-1);
+  lb.querySelector('.lb-back').onclick = () => showResult();
+  lb.querySelector('.lb-n').onclick = lb.querySelector('.lb-bn').onclick = () => step(1);
   addEventListener('resize', () => { if (open) { fit(); clamp(); apply(false); } });
 
   // ---- 滑鼠（電腦）；手機的點擊由下面的觸控處理 ----
@@ -498,7 +703,7 @@
   stage.addEventListener('click', e => {
     if (Date.now() - lastTouch < 700 || moved) return;
     if (e.target === big) toggleAt(e.clientX, e.clientY);
-    else if (s <= 1.01) close();
+    else if (s <= 1.01) bgClose();
     else reset(true);
   });
   stage.addEventListener('wheel', e => { e.preventDefault(); zoomAt(s * Math.exp(-e.deltaY / 300), e.clientX, e.clientY, false); }, { passive: false });
@@ -519,7 +724,7 @@
   const one = (t, mv) => ({ pinch: false, p0: [t.clientX, t.clientY], x0: x, y0: y, s0: s, move: mv });
   lb.addEventListener('touchstart', e => {
     lastTouch = Date.now();
-    if (e.target.closest('button, .lb-bar')) { g = null; return; }   // 底部面板：可選字、按按鈕，不當成滑動或點背景
+    if (e.target.closest('button, .lb-bar, .qz-res')) { g = null; return; }   // 底部面板：可選字、按按鈕，不當成滑動或點背景
     const t = e.touches;
     if (t.length === 2) g = { pinch: true, d0: dist(t), s0: s, m0: mid(t), x0: x, y0: y };
     else if (t.length === 1) { g = one(t[0], false); g.onImg = e.target === big; }
@@ -558,21 +763,24 @@
         lastTap = 0; toggleAt(t.clientX, t.clientY);
       } else {
         lastTap = now; lastTapXY = [t.clientX, t.clientY];
-        if (!g.onImg && s <= 1.01) setTimeout(() => { if (lastTap === now) close(); }, 300);   // 點背景關閉（先確認不是點兩下）
+        if (!g.onImg && s <= 1.01) setTimeout(() => { if (lastTap === now) bgClose(); }, 300);   // 點背景關閉（先確認不是點兩下）
       }
     } else if (g.s0 <= 1.01) {                       // 沒放大時的滑動
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) show(i + (dx < 0 ? 1 : -1));
-      else if (dy > 90 && dy > Math.abs(dx)) close();
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+      else if (dy > 90 && dy > Math.abs(dx) && !quiz) close();
       else reset(true);
     }
     g = null;
   });
   addEventListener('keydown', e => {
     if (!open) return;
-    if (e.key === 'Escape') { e.preventDefault(); close(); }
-    else if (e.key === 'ArrowLeft') show(i - 1);
-    else if (e.key === 'ArrowRight') show(i + 1);
-    else if (e.key === ' ' && !(e.target.closest && e.target.closest('#lb button'))) { e.preventDefault(); foldAns(); }
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (resShown) return;
+    if (quiz && e.key === 'Enter' && !(e.target.closest && e.target.closest('#lb button'))) { e.preventDefault(); quizEnter(); return; }
+    if (e.target.tagName === 'INPUT') return;           // 在輸入框打字時，← → 空白鍵照常用
+    if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'ArrowRight') step(1);
+    else if (e.key === ' ' && !quiz && !(e.target.closest && e.target.closest('#lb button'))) { e.preventDefault(); foldAns(); }
     else if (e.key === '+' || e.key === '=') zoomAt(s * 1.5, innerWidth / 2, innerHeight / 2, true);
     else if (e.key === '-') zoomAt(s / 1.5, innerWidth / 2, innerHeight / 2, true);
   });
