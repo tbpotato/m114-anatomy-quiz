@@ -97,7 +97,7 @@
     <label>暱稱<input name="name" maxlength="20" autocomplete="nickname"></label>
     <label class="f-type">問題類型<select name="type"><option value="" disabled>請選擇</option>${TYPES.map(t => `<option>${t}</option>`).join('')}</select></label>
     <label class="f-q">題號<input name="q" type="number" inputmode="numeric" min="1" max="${cards.length}"><span class="prev" hidden></span></label>
-    <label class="f-sug">建議的正確答案<input name="suggest" maxlength="120" placeholder="送出後會公開顯示在該題的正解下方(可自行刪除)" autocapitalize="off" spellcheck="false"></label>
+    <label class="f-sug">建議的正確答案<input name="suggest" maxlength="120" placeholder="送出後會公開顯示在該題的答案下方(可自行刪除)" autocapitalize="off" spellcheck="false"></label>
     <label class="f-desc">問題說明<textarea name="desc" maxlength="600" required></textarea></label>
     <input class="hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="row"><span class="msg"></span><button type="button" value="cancel">取消</button><button type="submit">送出</button></div>
@@ -118,7 +118,7 @@
     if (!c) { prev.textContent = `沒有第 ${f.q.value} 題（這個題庫是 1–${cards.length}）`; prev.classList.add('bad'); return; }
     prev.classList.remove('bad');
     const ans = [...c.querySelectorAll('details pre')].map(p => p.textContent).join(' / ');
-    prev.textContent = `第 ${n} 題 · ${c.dataset.category} · ${c.dataset.region}｜目前正解：${ans}`;
+    prev.textContent = `第 ${n} 題 · ${c.dataset.category} · ${c.dataset.region}｜目前答案：${ans}`;
   };
   f.type.onchange = sync;
   f.q.oninput = showPrev;
@@ -340,8 +340,8 @@
   }
 })();
 
-/* 沉浸模式：上方「沉浸模式」按鈕（從目前篩選的第一題開始）或點題目圖片（從該題開始）→ 圖片全螢幕，底下是正解和上一題／下一題。
-   正解：進入時預設展開；點正解上方的箭頭或空白鍵展開／收起，換題時沿用。
+/* 沉浸模式：上方「沉浸模式」按鈕（從目前篩選的第一題開始）或點題目圖片（從該題開始）→ 圖片全螢幕，底下是答案和上一題／下一題。
+   答案：進入時預設展開；點答案上方的箭頭或空白鍵展開／收起，換題時沿用。
    關閉：右上角 ✕、Esc、點黑色背景、手機往下滑、手機「返回」。
    換題：← → 鍵／左右滑／底部按鈕／電腦兩側箭頭（只在目前篩選看得到的題目間切換）。
    縮放：手機雙指縮放、點兩下放大／還原，放大後單指拖曳；電腦點圖片放大／還原、滾輪縮放、拖曳移動。放大時底部面板先收起。 */
@@ -436,10 +436,10 @@
   const renderAns = () => {
     const a = list[i], box = lb.querySelector('.lb-ans');
     const ans = [...a.querySelectorAll('details pre')].map(p => p.textContent.trim()).filter(Boolean);
-    // 正解欄可展開／收起（點「正解」或空白鍵），狀態在換題時沿用
+    // 答案欄可展開／收起（點「答案」或空白鍵），狀態在換題時沿用
     box.classList.toggle('shut', !revealed);
-    box.innerHTML = `<button type="button" class="lb-fold" aria-expanded="${revealed}" aria-label="正解（展開／收起）" title="展開／收起正解（空白鍵）"><svg class="ar" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="lb-body">` +
-      (ans.length ? ans.map(t => `<div>${esc(t)}</div>`).join('') : '<span class="lb-warn">這題沒有正解</span>') +
+    box.innerHTML = `<button type="button" class="lb-fold" aria-expanded="${revealed}" aria-label="答案（展開／收起）" title="展開／收起答案（空白鍵）"><svg class="ar" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="lb-body">` +
+      (ans.length ? ans.map(t => `<div>${esc(t)}</div>`).join('') : '<span class="lb-warn">這題沒有答案</span>') +
       (a.querySelector('.rp-chip') ? '<span class="lb-warn">⚠ 有同學回報這題答案可能有誤，回到卡片看回報內容</span>' : '') + '</div>';
     box.querySelector('.lb-fold').onclick = foldAns;
     fit();
@@ -465,7 +465,7 @@
     list = visible(); if (!list.includes(art)) list = [art];
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
     lb.classList.add('on'); document.documentElement.style.overflow = 'hidden'; open = true;
-    revealed = true;                         // 進入時正解預設展開
+    revealed = true;                         // 進入時答案預設展開
     show(list.indexOf(art));
     const imgs = [...art.querySelectorAll('img')], k = imgs.indexOf(im);
     if (k > 0) setImg(im, k);
