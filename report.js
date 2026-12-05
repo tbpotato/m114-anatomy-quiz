@@ -10,8 +10,7 @@
     try { isNew = localStorage.getItem('rpSeen:' + page) !== day; localStorage.setItem('rpSeen:' + page, day); } catch (e) {}
     fetch(API, { method: 'POST', body: JSON.stringify({ action: 'hit', page, isNew }), keepalive: true }).catch(() => {});
   } catch (e) {}
-  // 回報功能與錯題提示只開在骨學題庫（2026-12-02 起），其他題庫只記瀏覽
-  if (BANK !== 'e_bone') return;
+  if (!BANK) return;                       // 首頁只記瀏覽
   const TYPES = ['答案有誤', '網頁異常', '其他建議'];
   const STATUS = { '': ['待確認', 'pend'], '已修正': ['已修正', 'done'], '不是錯誤': ['不是錯誤', 'no'] };
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -36,27 +35,29 @@
   .rp-st{display:inline-block;padding:0 6px;border-radius:4px;font-size:12px;margin-right:4px}
   .rp-st.pend{background:#fdecc8;color:#8a4b0f}.rp-st.done{background:#d7f0e0;color:#1d6b3c}.rp-st.no{background:#e6e9e8;color:#526b64}
   .rp-flash{animation:rpf 1.6s ease}@keyframes rpf{0%,40%{box-shadow:0 0 0 4px #d9822b}100%{box-shadow:none}}
-  #rpDlg{border:0;border-radius:14px;padding:0;width:min(460px,calc(100vw - 32px));box-shadow:0 10px 40px rgba(0,0,0,.25);color:#183b35}
-  #rpDlg::backdrop{background:rgba(0,0,0,.35)}
-  #rpDlg form{padding:20px 22px;display:grid;gap:12px}
-  #rpDlg h3{margin:0;font-size:20px}#rpDlg .sub{margin:-6px 0 0;font-size:13px;color:#526b64}
-  #rpDlg label{display:grid;gap:4px;font-size:14px;font-weight:600}
-  #rpDlg label small{font-weight:400;color:#7a8a85}
-  #rpDlg input,#rpDlg select,#rpDlg textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid #aaa;border-radius:6px;background:#fff;color:inherit;width:100%;box-sizing:border-box}
-  #rpDlg textarea{min-height:90px;resize:vertical}
-  #rpDlg .prev{font-size:13px;font-weight:400;color:#526b64;background:#f3f6f5;border-radius:6px;padding:6px 8px}
-  #rpDlg .prev.bad{color:#b3261e;background:#fdeceb}
-  #rpDlg .row{display:flex;gap:8px;justify-content:flex-end;align-items:center}
-  #rpDlg .msg{flex:1;font-size:13px}#rpDlg .msg.err{color:#b3261e}#rpDlg .msg.ok{color:#1d6b3c}
-  #rpDlg button{font:inherit;padding:8px 16px;border-radius:6px;border:1px solid #aaa;background:#fff;cursor:pointer}
-  #rpDlg button[type=submit]{background:#183b35;color:#fff;border-color:#183b35}
-  #rpDlg button:disabled{opacity:.5;cursor:wait}
-  #rpDlg .hp{position:absolute;left:-9999px}
+  .rp-dlg{border:0;border-radius:14px;padding:0;width:min(460px,calc(100vw - 32px));box-shadow:0 10px 40px rgba(0,0,0,.25);color:#183b35}
+  .rp-dlg::backdrop{background:rgba(0,0,0,.35)}
+  .rp-dlg form{padding:20px 22px;display:grid;gap:12px}
+  .rp-dlg h3{margin:0;font-size:20px}.rp-dlg .sub{margin:-6px 0 0;font-size:13px;color:#526b64}
+  .rp-dlg label{display:grid;gap:4px;font-size:14px;font-weight:600}
+  .rp-dlg label small{font-weight:400;color:#7a8a85}
+  .rp-dlg input,.rp-dlg select,.rp-dlg textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid #aaa;border-radius:6px;background:#fff;color:inherit;width:100%;box-sizing:border-box}
+  .rp-dlg textarea{min-height:90px;resize:vertical}
+  .rp-dlg .prev{font-size:13px;font-weight:400;color:#526b64;background:#f3f6f5;border-radius:6px;padding:6px 8px}
+  .rp-dlg .prev.bad{color:#b3261e;background:#fdeceb}
+  .rp-dlg .row{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+  .rp-dlg .msg{flex:1;font-size:13px}.rp-dlg .msg.err{color:#b3261e}.rp-dlg .msg.ok{color:#1d6b3c}
+  .rp-dlg button{font:inherit;padding:8px 16px;border-radius:6px;border:1px solid #aaa;background:#fff;cursor:pointer}
+  .rp-dlg button[type=submit]{background:#183b35;color:#fff;border-color:#183b35}
+  .rp-dlg button:disabled{opacity:.5;cursor:wait}
+  .rp-dlg .hp{position:absolute;left:-9999px}
   .rp-row{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}
   .rp-up{box-sizing:border-box;height:20px;margin:0;padding:0 7px;border:1px solid #222;border-radius:999px;background:#fff;color:#111;font:600 12px/1 system-ui;display:inline-flex;align-items:center;gap:3px;cursor:pointer}
   .rp-up svg{display:block;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round}
   .rp-up.on{background:#111;color:#fff;border-color:#111}.rp-up.on svg{fill:currentColor}.rp-up:disabled{cursor:wait}`;
   document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`);
+  // 錯題回報只開在骨學題庫；第一次線跑、Final 範圍1/2 改成「漏題回報」（2026-12-05 起）
+  if (BANK !== 'e_bone') { missing_(); return; }
 
   const cards = [...document.querySelectorAll('article')];
   const byNo = new Map(cards.map(c => [parseInt(c.dataset.order, 10), c]));
@@ -91,7 +92,7 @@
 
   // ---- 彈窗 ----
   document.body.insertAdjacentHTML('beforeend', `
-  <dialog id="rpDlg"><form method="dialog" novalidate>
+  <dialog id="rpDlg" class="rp-dlg"><form method="dialog" novalidate>
     <h3>回報問題</h3>
     <label>暱稱<input name="name" maxlength="20" autocomplete="nickname"></label>
     <label class="f-type">問題類型<select name="type"><option value="" disabled>請選擇</option>${TYPES.map(t => `<option>${t}</option>`).join('')}</select></label>
@@ -240,12 +241,103 @@
   try { reports = JSON.parse(ls.get(cacheKey) || '[]'); render(); } catch (e) {}
   fetch(API + '?bank=' + BANK + '&uid=' + encodeURIComponent(uid)).then(r => r.json()).then(d => {
     if (!d.ok) return;
-    reports = d.reports;
+    reports = d.reports.filter(r => r.type !== '漏題');
     voteOn = d.vote === true;
     ls.set('rpVoteOn', voteOn ? '1' : '');
     ls.set(cacheKey, JSON.stringify(reports));
     render();
   }).catch(() => {});
+
+  // ===== 漏題回報（第一次線跑、Final 範圍1/2）=====
+  // 右上角「漏題回報」：填考試出現、題庫沒有的構造；有人回報後下方多一個「回報清單」，點開看列表
+  function missing_() {
+    const ST = { '': ['待確認', 'pend'], '已修正': ['已補進題庫', 'done'], '不是錯誤': ['不是漏題', 'no'] };
+    document.head.insertAdjacentHTML('beforeend', `<style>
+    .ms-corner{position:absolute;top:14px;right:28px;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+    .ms-corner .rp-open{position:static}
+    .rp-dlg .list{display:grid;gap:10px;max-height:60vh;overflow:auto}
+    .rp-dlg .it{border-top:1px solid #e3e7e6;padding-top:10px;font-size:14px;line-height:1.6}
+    .rp-dlg .it:first-child{border-top:0;padding-top:0}
+    .rp-dlg .it b{color:#152a26;font-size:16px}
+    .rp-dlg .it .d{color:#526b64;white-space:pre-wrap}
+    .rp-dlg textarea.short{min-height:64px}
+    .rp-dlg .rp-del{padding:0;border:0;background:none;border-radius:0}
+    @media(max-width:600px){header{position:relative!important}.ms-corner{top:8px;right:16px;flex-direction:row;gap:12px}}
+    </style>`);
+    $('header').insertAdjacentHTML('beforeend', '<div class="ms-corner"><button type="button" class="rp-open ms-add">漏題回報</button><button type="button" class="rp-open ms-show" hidden>回報清單</button></div>');
+    document.body.insertAdjacentHTML('beforeend', `
+    <dialog id="msDlg" class="rp-dlg"><form method="dialog" novalidate>
+      <h3>漏題回報</h3>
+      <p class="sub">考試出現、但這份題庫裡沒有的構造</p>
+      <label>漏掉的構造<input name="suggest" maxlength="120" placeholder="例如 obturator n." autocapitalize="off" spellcheck="false"></label>
+      <label>補充說明 <small>選填，例如圖片長什麼樣、在哪個部位</small><textarea class="short" name="desc" maxlength="600"></textarea></label>
+      <label>暱稱 <small>選填</small><input name="name" maxlength="20" autocomplete="nickname"></label>
+      <input class="hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="row"><span class="msg"></span><button type="button" value="cancel">取消</button><button type="submit">送出</button></div>
+    </form></dialog>
+    <dialog id="msList" class="rp-dlg"><form method="dialog">
+      <h3></h3><div class="list"></div>
+      <div class="row"><button type="submit">關閉</button></div>
+    </form></dialog>`);
+    const dlg = $('#msDlg'), form = $('form', dlg), f = form.elements, msg = $('.msg', dlg);
+    const listDlg = $('#msList'), showBtn = $('.ms-show');
+    const setMsg = (t, cls = '') => { msg.textContent = t; msg.className = 'msg ' + cls; };
+    const cacheKey = 'msCache:' + BANK;
+    let items = [];
+    const fmt = t => { const d = new Date(t); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()}`; };
+    const render = () => {
+      showBtn.hidden = !items.length;
+      $('h3', listDlg).textContent = `漏題回報清單（${items.length}）`;
+      $('.list', listDlg).innerHTML = items.slice().reverse().map(r => {
+        const [lab, cls] = ST[r.status] || ST[''];
+        return `<div class="it"><div><span class="rp-st ${cls}">${lab}</span><b>${esc(r.suggest)}</b></div>` +
+          (r.desc ? `<div class="d">${esc(r.desc)}</div>` : '') +
+          `<div class="rp-row"><span class="rp-meta">${esc(r.name || '匿名')} · ${fmt(r.t)}</span>` +
+          (r.id ? `<button type="button" class="rp-del" data-id="${esc(r.id)}">刪除</button>` : '') + '</div></div>';
+      }).join('');
+      listDlg.querySelectorAll('.rp-del').forEach(b => b.onclick = () => del(b));
+    };
+    const save = () => ls.set(cacheKey, JSON.stringify(items));
+    async function del(b) {
+      if (!confirm('確定要刪除這則回報嗎？刪除後所有人都看不到。')) return;
+      b.disabled = true; b.textContent = '刪除中…';
+      try {
+        const r = await (await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'delete', id: b.dataset.id }) })).json();
+        if (!r.ok) throw new Error(r.error || '刪除失敗');
+        items = items.filter(x => x.id !== b.dataset.id); save(); render();
+        if (!items.length) listDlg.close();
+      } catch (err) { alert('刪除失敗：' + err.message + '，請稍後再試'); b.disabled = false; b.textContent = '刪除'; }
+    }
+    $('.ms-add').onclick = () => {
+      form.reset(); f.name.value = ls.get('rpName') || ''; setMsg('');
+      dlg.showModal(); f.suggest.focus();
+    };
+    showBtn.onclick = () => listDlg.showModal();
+    $('button[value=cancel]', dlg).onclick = () => dlg.close();
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const sug = f.suggest.value.trim();
+      if (!sug) { setMsg('請填漏掉的構造', 'err'); f.suggest.focus(); return; }
+      const p = { bank: BANK, type: '漏題', name: f.name.value.trim(), suggest: sug, desc: f.desc.value.trim(),
+                  hp: f.hp.value, q: '', key: '', page: location.href.slice(0, 200) };
+      ls.set('rpName', p.name);
+      const btn = $('button[type=submit]', dlg);
+      btn.disabled = true; setMsg('送出中…');
+      try {
+        const r = await (await fetch(API, { method: 'POST', body: JSON.stringify(p) })).json();
+        if (!r.ok) throw new Error(r.error || '送出失敗');
+        items.push({ id: r.id, t: new Date().toISOString(), name: p.name || '匿名', suggest: p.suggest, desc: p.desc, status: '' });
+        save(); render(); setMsg('已送出，謝謝！', 'ok');
+        setTimeout(() => dlg.close(), 900);
+      } catch (err) { setMsg('送出失敗：' + err.message + '，請稍後再試', 'err'); }
+      finally { btn.disabled = false; }
+    };
+    try { items = JSON.parse(ls.get(cacheKey) || '[]'); render(); } catch (e) {}
+    fetch(API + '?bank=' + BANK).then(r => r.json()).then(d => {
+      if (!d.ok) return;
+      items = d.reports.filter(r => r.type === '漏題'); save(); render();
+    }).catch(() => {});
+  }
 })();
 
 /* 沉浸模式：上方「沉浸模式」按鈕（從目前篩選的第一題開始）或點題目圖片（從該題開始）→ 圖片全螢幕，底下是正解和上一題／下一題。
