@@ -249,7 +249,7 @@
 })();
 
 /* 沉浸模式：上方「沉浸模式」按鈕（從目前篩選的第一題開始）或點題目圖片（從該題開始）→ 圖片全螢幕，底下是正解和上一題／下一題。
-   正解：跟著頁面「隱藏／顯示全部正解」開關；隱藏時按「顯示正解」或空白鍵只揭開這一題。
+   正解：進入時預設展開；點正解上方的箭頭或空白鍵展開／收起，換題時沿用。
    關閉：右上角 ✕、Esc、點黑色背景、手機往下滑、手機「返回」。
    換題：← → 鍵／左右滑／底部按鈕／電腦兩側箭頭（只在目前篩選看得到的題目間切換）。
    縮放：手機雙指縮放、點兩下放大／還原，放大後單指拖曳；電腦點圖片放大／還原、滾輪縮放、拖曳移動。放大時底部面板先收起。 */
@@ -268,14 +268,16 @@
   #lb .lb-p,#lb .lb-n{top:50%;width:44px;height:64px;margin-top:-32px;border-radius:10px;font-size:30px}
   #lb .lb-p{left:10px}#lb .lb-n{right:10px}
   #lb .lb-bar{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(10,14,13,.94);border-top:1px solid rgba(255,255,255,.08);color:#e8efed;font:15px/1.4 system-ui;text-align:center}
-  #lb .lb-cap{color:#b9c7c3;font-size:13px}
-  #lb .lb-hint{color:#d9e4e1;font-size:14px;margin-top:2px}
+  #lb .lb-hint{color:#d9e4e1;font-size:15px}
   #lb .lb-ans{max-width:900px;margin:8px auto 10px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;user-select:text;-webkit-user-select:text}
   #lb .lb-ans div{font:600 22px/1.35 system-ui;color:#fff;white-space:pre-wrap}
   #lb .lb-warn{color:#f0b46b;font-size:13px}
   #lb .lb-bar button{position:static;height:44px;padding:0 18px;border-radius:10px;font:600 16px system-ui}
-  #lb .lb-bar .lb-show{background:#e8efed;color:#183b35}
-  #lb .lb-bar .lb-show:hover{background:#fff}
+  #lb .lb-bar .lb-fold{height:32px;min-width:56px;padding:0 16px;border-radius:999px;font:600 14px system-ui;color:#d9e4e1;background:rgba(255,255,255,.1)}
+  #lb .lb-fold .ar{display:block;transition:transform .2s}
+  #lb .lb-ans.shut .lb-fold .ar{transform:rotate(-90deg)}
+  #lb .lb-body{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:4px}
+  #lb .lb-ans.shut .lb-body{display:none}
   #lb .lb-imgs{display:flex;gap:6px;justify-content:center;margin-top:6px}
   #lb .lb-imgs button{height:30px;padding:0 12px;font-size:13px}
   #lb .lb-imgs button.on{background:#e8efed;color:#183b35}
@@ -291,7 +293,7 @@
     <button type="button" class="lb-n" aria-label="下一題">›</button>
     <button type="button" class="lb-x" aria-label="關閉">✕</button>
     <div class="lb-bar">
-      <div class="lb-cap"></div><div class="lb-hint"></div>
+      <div class="lb-hint"></div>
       <div class="lb-imgs"></div>
       <div class="lb-ans" aria-live="polite"></div>
       <div class="lb-nav"><button type="button" class="lb-bp">‹ 上一題</button><span class="lb-cnt"></span><button type="button" class="lb-bn">下一題 ›</button></div>
@@ -338,24 +340,27 @@
     big.alt = im.alt;
     lb.querySelectorAll('.lb-imgs button').forEach((b, j) => b.classList.toggle('on', j === k));
   };
+  const foldAns = () => { revealed = !revealed; renderAns(); };
   const renderAns = () => {
     const a = list[i], box = lb.querySelector('.lb-ans');
     const ans = [...a.querySelectorAll('details pre')].map(p => p.textContent.trim()).filter(Boolean);
-    if (!revealed) box.innerHTML = '<button type="button" class="lb-show">顯示正解</button>';
-    else box.innerHTML = (ans.length ? ans.map(t => `<div>${esc(t)}</div>`).join('') : '<span class="lb-warn">這題沒有正解</span>') +
-      (a.querySelector('.rp-chip') ? '<span class="lb-warn">⚠ 有同學回報這題答案可能有誤，回到卡片看回報內容</span>' : '');
-    const btn = box.querySelector('.lb-show');
-    if (btn) btn.onclick = () => { revealed = true; renderAns(); };
+    // 正解欄可展開／收起（點「正解」或空白鍵），狀態在換題時沿用
+    box.classList.toggle('shut', !revealed);
+    box.innerHTML = `<button type="button" class="lb-fold" aria-expanded="${revealed}" aria-label="正解（展開／收起）" title="展開／收起正解（空白鍵）"><svg class="ar" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="lb-body">` +
+      (ans.length ? ans.map(t => `<div>${esc(t)}</div>`).join('') : '<span class="lb-warn">這題沒有正解</span>') +
+      (a.querySelector('.rp-chip') ? '<span class="lb-warn">⚠ 有同學回報這題答案可能有誤，回到卡片看回報內容</span>' : '') + '</div>';
+    box.querySelector('.lb-fold').onclick = foldAns;
     fit();
   };
   const show = n => {
     i = (n + list.length) % list.length;
     const a = list[i], imgs = [...a.querySelectorAll('img')];
-    const d = a.querySelector('details');
-    revealed = d ? d.open : true;            // 跟著頁面「隱藏／顯示全部正解」
-    const h = a.querySelector('h2'), reg = a.querySelector('.region'), tt = a.querySelector('.title');
-    lb.querySelector('.lb-cap').textContent = [h && h.firstChild.textContent.trim(), reg && reg.textContent].filter(Boolean).join('　');
-    lb.querySelector('.lb-hint').textContent = tt ? tt.textContent.trim() : '';
+    // 只留題卡提示（例如 Name of the bone. Which side?）；去掉 [Head] 這類標籤和「2015 Lab3 VB」這類來源
+    const tt = a.querySelector('.title');
+    const hint = (tt ? tt.textContent : '').replace(/^(\s*\[[^\]]*\])+/, '').replace(/(\d{4}\s*)?Lab\s*\d+\s*VB/gi, '')
+      .replace(/\b(19|20)\d{2}\b/g, '').replace(/\s+/g, ' ').trim();
+    const hb = lb.querySelector('.lb-hint');
+    hb.textContent = hint; hb.hidden = !hint;
     lb.querySelector('.lb-cnt').textContent = `${i + 1} / ${list.length}`;
     const ib = lb.querySelector('.lb-imgs');
     ib.innerHTML = imgs.length > 1 ? imgs.map((_, k) => `<button type="button">圖 ${k + 1}</button>`).join('') : '';
@@ -368,6 +373,7 @@
     list = visible(); if (!list.includes(art)) list = [art];
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
     lb.classList.add('on'); document.documentElement.style.overflow = 'hidden'; open = true;
+    revealed = true;                         // 進入時正解預設展開
     show(list.indexOf(art));
     const imgs = [...art.querySelectorAll('img')], k = imgs.indexOf(im);
     if (k > 0) setImg(im, k);
@@ -474,7 +480,7 @@
     if (e.key === 'Escape') { e.preventDefault(); close(); }
     else if (e.key === 'ArrowLeft') show(i - 1);
     else if (e.key === 'ArrowRight') show(i + 1);
-    else if (e.key === ' ' && !(e.target.closest && e.target.closest('#lb button'))) { e.preventDefault(); if (!revealed) { revealed = true; renderAns(); } }
+    else if (e.key === ' ' && !(e.target.closest && e.target.closest('#lb button'))) { e.preventDefault(); foldAns(); }
     else if (e.key === '+' || e.key === '=') zoomAt(s * 1.5, innerWidth / 2, innerHeight / 2, true);
     else if (e.key === '-') zoomAt(s / 1.5, innerWidth / 2, innerHeight / 2, true);
   });
