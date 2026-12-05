@@ -268,9 +268,9 @@
     document.body.insertAdjacentHTML('beforeend', `
     <dialog id="msDlg" class="rp-dlg"><form method="dialog" novalidate>
       <h3>漏題回報</h3>
-      <p class="sub">考試出現、但這份題庫裡沒有的構造</p>
+      <p class="sub">線跑出現、但這份題庫裡沒有的構造</p>
       <label>漏掉的構造<input name="suggest" maxlength="120" placeholder="例如 obturator n." autocapitalize="off" spellcheck="false"></label>
-      <label>補充說明 <small>選填，例如圖片長什麼樣、在哪個部位</small><textarea class="short" name="desc" maxlength="600"></textarea></label>
+      <label>補充說明 <small>選填</small><textarea class="short" name="desc" maxlength="600"></textarea></label>
       <label>暱稱 <small>選填</small><input name="name" maxlength="20" autocomplete="nickname"></label>
       <input class="hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="row"><span class="msg"></span><button type="button" value="cancel">取消</button><button type="submit">送出</button></div>
