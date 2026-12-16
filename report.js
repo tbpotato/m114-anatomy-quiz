@@ -342,7 +342,7 @@ const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7
 
 /* 沉浸模式：上方「沉浸模式」按鈕（從目前篩選的第一題開始）或點題目圖片（從該題開始）→ 圖片全螢幕，底下是答案和上一題／下一題。
    答案：進入時預設展開；點答案上方的箭頭或空白鍵展開／收起，換題時沿用。
-   關閉：右上角 ✕、Esc、點黑色背景、手機往下滑、手機「返回」。
+   關閉：右上角 ✕、Esc、手機往下滑、手機「返回」。
    換題：← → 鍵／左右滑／底部按鈕／電腦兩側箭頭（只在目前篩選看得到的題目間切換）。
    縮放：手機雙指縮放、點兩下放大／還原，放大後單指拖曳；電腦點圖片放大／還原、滾輪縮放、拖曳移動。放大時底部面板先收起。 */
 (() => {
@@ -753,7 +753,6 @@ const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7
     if (answered() && !resShown) { showResult(); return; }
     if (history.state && history.state.lb) history.back(); else doClose();
   };
-  const bgClose = () => { if (!quiz) close(); };      // 點背景、往下滑：測驗中不關，免得誤觸
   addEventListener('popstate', () => {
     if (open && answered() && !resShown) { history.pushState({ lb: 1 }, ''); showResult(); }
     else doClose();
@@ -775,8 +774,7 @@ const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7
   stage.addEventListener('click', e => {
     if (Date.now() - lastTouch < 700 || moved) return;
     if (e.target === big) toggleAt(e.clientX, e.clientY);
-    else if (s <= 1.01) bgClose();
-    else reset(true);
+    else if (s > 1.01) reset(true);   // 點圖片旁暗區不關閉，免得誤觸跳出
   });
   stage.addEventListener('wheel', e => { e.preventDefault(); zoomAt(s * Math.exp(-e.deltaY / 300), e.clientX, e.clientY, false); }, { passive: false });
   let drag = null;
@@ -835,7 +833,6 @@ const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7
         lastTap = 0; toggleAt(t.clientX, t.clientY);
       } else {
         lastTap = now; lastTapXY = [t.clientX, t.clientY];
-        if (!g.onImg && s <= 1.01) setTimeout(() => { if (lastTap === now) bgClose(); }, 300);   // 點背景關閉（先確認不是點兩下）
       }
     } else if (g.s0 <= 1.01) {                       // 沒放大時的滑動
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
