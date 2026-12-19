@@ -357,7 +357,7 @@ const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7
 
 /* 沉浸模式：上方「沉浸模式」按鈕（從目前篩選的第一題開始）或點題目圖片（從該題開始）→ 圖片全螢幕，底下是答案和上一題／下一題。
    答案：進入時預設展開；點答案上方的箭頭或空白鍵展開／收起，換題時沿用。
-   記住位置：重新按「沉浸模式」回到上次看的那一張（每個題庫各自記）；關閉後列表捲到目前那一題。
+   記住位置：重新按「沉浸模式」回到上次看的那一張（每個題庫各自記）；換題時背後的列表跟著捲到那一題（卡片已在畫面內就不動）。
    關閉：右上角 ✕、Esc、手機往下滑、手機「返回」。
    換題：← → 鍵／左右滑／底部按鈕／電腦兩側箭頭（只在目前篩選看得到的題目間切換）。
    縮放：手機雙指縮放、點兩下放大／還原，放大後單指拖曳；電腦點圖片放大／還原、滾輪縮放、拖曳移動。放大時底部面板先收起。 */
@@ -450,7 +450,7 @@ const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7
     <div class="qz-res" hidden></div></div>`);
   const lb = document.getElementById('lb'), stage = lb.querySelector('.lb-stage'), big = stage.querySelector('img'), bar = lb.querySelector('.lb-bar');
   const resBox = lb.querySelector('.qz-res');
-  let list = [], i = 0, open = false, revealed = false;
+  let list = [], i = 0, open = false, revealed = false, prevRestore = 'auto';
   // 自訂測驗：quiz = { list, res: [{val, ok}], t0 }；null＝一般沉浸模式
   let quiz = null, resShown = false;
   const fine = matchMedia('(pointer:fine)').matches;   // 電腦才自動聚焦輸入框（手機不自動跳鍵盤蓋住圖片）
@@ -555,6 +555,14 @@ const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7
   const MKEY = 'lbPos:' + (location.pathname.match(/\/(e_[a-z0-9]+)\//) || [, location.pathname])[1];
   const memo = k => { try { localStorage.setItem(MKEY, String(k)); } catch (e) {} };
   const recall = () => { try { return parseInt(localStorage.getItem(MKEY), 10); } catch (e) { return NaN; } };
+  // 背後的列表跟著捲到目前這一題；卡片已經在畫面內（扣掉 sticky header）就完全不動
+  const listSync = a => {
+    if (!a) return;
+    const h = document.querySelector('header'), top = h && getComputedStyle(h).position === 'sticky' ? h.getBoundingClientRect().bottom : 0;
+    const r = a.getBoundingClientRect(), vh = innerHeight, mid = (r.top + r.bottom) / 2;
+    if ((mid >= top && mid <= vh) || (r.top <= top && r.bottom >= vh)) return;   // 卡片中心已在畫面內（或大卡片已蓋滿畫面）就算看得到，不要求整張入鏡
+    scrollTo({ top: scrollY + r.top - top - 8, behavior: 'instant' });
+  };
   const show = n => {
     i = (n + list.length) % list.length;
     const a = list[i], imgs = [...a.querySelectorAll('img')];
@@ -565,7 +573,7 @@ const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7
     const hb = lb.querySelector('.lb-hint');
     hb.textContent = hint; hb.hidden = !hint;
     lb.querySelector('.lb-cnt').textContent = `${i + 1} / ${list.length}`;
-    if (quiz) score(false); else memo(i);
+    if (quiz) score(false); else { memo(i); if (open) listSync(a); }
     const ib = lb.querySelector('.lb-imgs');
     ib.innerHTML = imgs.length > 1 ? imgs.map((_, k) => `<button type="button">圖 ${k + 1}</button>`).join('') : '';
     ib.querySelectorAll('button').forEach((b, k) => b.onclick = () => setImg(imgs[k], k));
@@ -576,6 +584,7 @@ const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7
   const enter = () => {
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
     lb.classList.add('on'); document.documentElement.style.overflow = 'hidden'; open = true;
+    prevRestore = history.scrollRestoration; history.scrollRestoration = 'manual';   // 返回鍵關閉時，瀏覽器才不會把列表捲回點進來之前的位置
     history.pushState({ lb: 1 }, '');
   };
   const openAt = (art, im) => {
@@ -766,14 +775,8 @@ const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7
     lb.classList.remove('on', 'zoom', 'quiz'); lb.setAttribute('aria-label', '沉浸模式'); lb.style.opacity = ''; document.documentElement.style.overflow = '';
     const wasQuiz = quiz; quiz = null; resShown = false; resBox.hidden = true;
     lb.querySelector('.qz-end').hidden = true;
-    if (!wasQuiz && list[i]) {                       // 列表直接捲到目前這一題
-      const a = list[i], jump = () => {
-        a.scrollIntoView({ block: 'start', behavior: 'instant' });
-        const h = document.querySelector('header');
-        if (h && getComputedStyle(h).position === 'sticky') scrollBy(0, -h.offsetHeight - 8);
-      };
-      jump(); setTimeout(jump, 60);                  // 返回鍵（popstate）之後瀏覽器會還原舊捲動位置，晚一點再捲一次蓋過去
-    }
+    if (!wasQuiz) listSync(list[i]);                 // 換題時已經同步過；這裡只在卡片不在畫面內時補捲
+    setTimeout(() => { history.scrollRestoration = prevRestore; }, 200);
   };
   // 測驗中途關閉（✕、Esc、手機返回）：答過題就先顯示結果
   const close = () => {
