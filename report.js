@@ -1,5 +1,20 @@
 /* 題庫問題回報：上方「回報問題」按鈕＋彈窗；每張小卡顯示同學對該題的回報。
    資料存在 Google 試算表（Apps Script 網頁應用程式），送出後所有人重新整理就看得到。 */
+/* 關掉瀏覽器本身的頁面縮放（沉浸模式自己的圖片縮放不受影響）：
+   頁面被瀏覽器放大後點進沉浸模式，✕ 會被切到畫面外，而且沉浸模式擋掉雙指手勢、縮不回來。 */
+(() => {
+  const css = document.createElement('style');
+  css.textContent = 'html{touch-action:pan-x pan-y}';   // 擋雙指縮放與點兩下放大；沉浸模式自己是 touch-action:none
+  document.head.appendChild(css);
+  const stop = e => e.preventDefault();
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, stop, { passive: false }));   // iOS Safari
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  document.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });   // 觸控板捏合也是 ctrl+滾輪
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && ['+', '=', '-', '_', '0'].includes(e.key)) e.preventDefault();
+  });
+})();
+
 const API = 'https://script.google.com/macros/s/AKfycby2gtRnaQXhoA5PJOvIoo-povb7IHdkw18YEnSbbVfQl3BhFRexF7c5d6ns8eJYNtGWSw/exec';
 (() => {
   const BANK = (location.pathname.match(/\/(e_[a-z0-9]+)\//) || [])[1];
